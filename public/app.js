@@ -17,6 +17,9 @@
   let currentUser = null;
   let pendingMessage = '';
   let busy = false;
+  let conversationId = null;
+  const historySection = document.getElementById('historySection');
+  const historyList = document.getElementById('historyList');
 
   async function api(path, options = {}) {
     const response = await fetch(`/api/${path}`, {
@@ -41,6 +44,84 @@
     document.getElementById('accountSub').textContent = signedIn ? 'Signed in to Baymax' : 'Sign in to get started';
     document.getElementById('avatar').textContent = signedIn ? currentUser.username.slice(0, 1).toUpperCase() : 'B';
     document.getElementById('topSignin').textContent = signedIn ? 'Sign out' : 'Sign in';
+    if (signedIn) {
+      loadHistory();
+    } else {
+      resetChat();
+      historySection.hidden = true;
+      historyList.replaceChildren();
+    }
+  }
+
+  function resetChat() {
+    conversationId = null;
+    messages.replaceChildren();
+    messages.classList.remove('has-messages');
+    welcome.hidden = false;
+  }
+
+  async function loadHistory() {
+    try {
+      const data = await api('conversations', { method: 'GET', headers: {} });
+      renderHistory(data.conversations);
+    } catch {
+      /* history is a convenience; chatting still works without it */
+    }
+  }
+
+  function renderHistory(list) {
+    historySection.hidden = false;
+    historyList.replaceChildren();
+    if (!list.length) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = 'No saved chats yet';
+      historyList.append(empty);
+      return;
+    }
+    for (const conv of list) {
+      const item = document.createElement('div');
+      item.className = `history-item${conv.id === conversationId ? ' active' : ''}`;
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'history-open';
+      open.textContent = conv.title;
+      open.title = conv.title;
+      open.addEventListener('click', () => openConversation(conv.id));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'history-delete';
+      del.setAttribute('aria-label', 'Delete conversation');
+      del.textContent = '×';
+      del.addEventListener('click', () => deleteConversation(conv.id));
+      item.append(open, del);
+      historyList.append(item);
+    }
+  }
+
+  async function openConversation(id) {
+    if (busy) return;
+    try {
+      const data = await api(`conversations/${id}`, { method: 'GET', headers: {} });
+      resetChat();
+      conversationId = id;
+      for (const m of data.messages) addMessage(m.role, m.content);
+      sidebar.classList.remove('open');
+      loadHistory();
+    } catch (error) {
+      if (error.status === 401) { setUser(null); openAuth(); }
+    }
+  }
+
+  async function deleteConversation(id) {
+    if (busy) return;
+    try {
+      await api(`conversations/${id}`, { method: 'DELETE', headers: {} });
+      if (id === conversationId) resetChat();
+      loadHistory();
+    } catch {
+      /* ignore */
+    }
   }
 
   function openAuth(message = '') {
@@ -132,8 +213,10 @@
     try {
       const data = await api('inference/generate', {
         method: 'POST',
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, conversationId }),
       });
+      if (data.conversationId) conversationId = data.conversationId;
+      loadHistory();
       const bubble = pending.querySelector('.message-bubble');
       bubble.textContent = data.message || 'I couldn’t create a response. Please try again.';
       bubble.removeAttribute('aria-label');
@@ -183,13 +266,22 @@
     button.addEventListener('click', () => sendMessage(button.dataset.prompt));
   });
   document.getElementById('newChat').addEventListener('click', () => {
-    messages.replaceChildren();
-    messages.classList.remove('has-messages');
-    welcome.hidden = false;
+    if (busy) return;
+    resetChat();
     input.value = '';
     updateInput();
     input.focus();
     sidebar.classList.remove('open');
+    if (currentUser) loadHistory();
+  });
+  document.querySelector('.brand').addEventListener('click', (event) => {
+    event.preventDefault();
+    if (busy) return;
+    resetChat();
+    input.value = '';
+    updateInput();
+    sidebar.classList.remove('open');
+    chatScroll.scrollTop = 0;
   });
   document.getElementById('accountButton').addEventListener('click', () => {
     if (currentUser) {
@@ -208,10 +300,18 @@
   document.getElementById('signupTab').addEventListener('click', () => setMode('signup'));
   document.getElementById('mobileMenu').addEventListener('click', () => sidebar.classList.toggle('open'));
   document.getElementById('chatNav').addEventListener('click', () => sidebar.classList.remove('open'));
+  const aboutModal = document.getElementById('aboutModal');
+  function setAbout(open) {
+    aboutModal.classList.toggle('open', open);
+    aboutModal.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
   document.getElementById('aboutNav').addEventListener('click', () => {
     sidebar.classList.remove('open');
-    document.querySelector('.bottom-disclaimer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setAbout(true);
   });
+  document.getElementById('closeAbout').addEventListener('click', () => setAbout(false));
+  aboutModal.addEventListener('click', (event) => { if (event.target === aboutModal) setAbout(false); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setAbout(false); });
 
   authForm.addEventListener('submit', async (event) => {
     event.preventDefault();

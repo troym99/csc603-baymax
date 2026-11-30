@@ -1037,3 +1037,18 @@ button {
     transition-duration:.01ms!important
   }
 }
+.about-list{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:12px;text-align:left}
+.about-list li{font-size:13px;line-height:1.55;color:#4d5f5c;background:#f3f8f5;border:1px solid #e0ebe6;border-radius:12px;padding:12px 14px}
+.about-list strong{color:#2a5e5a}
+
+.history-section{padding-top:18px;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.history-section[hidden]{display:none}
+.history-list{overflow-y:auto;max-height:240px}
+.history-item{display:flex;align-items:center;gap:4px;border-radius:9px;margin:2px 0}
+.history-item:hover,.history-item.active{background:#e8f0ec}
+.history-open{flex:1;min-width:0;border:0;background:transparent;color:#6f807e;text-align:left;height:34px;padding:0 10px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.history-item.active .history-open{color:#2a5e5a;font-weight:600}
+.history-delete{border:0;background:transparent;color:#9aa8a5;width:26px;height:26px;border-radius:7px;cursor:pointer;font-size:14px;opacity:0}
+.history-item:hover .history-delete,.history-delete:focus{opacity:1}
+.history-delete:hover{background:#dbe7e1;color:#a24b4b}
+.history-empty{font-size:11px;color:#9aa8a5;padding:4px 10px}

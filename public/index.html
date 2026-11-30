@@ -25,12 +25,16 @@
         <button class="side-link active" type="button" id="chatNav"><span class="side-icon">⌂</span> Health chat</button>
         <button class="side-link" type="button" id="aboutNav"><span class="side-icon">✳</span> About Baymax</button>
       </div>
+      <div class="sidebar-section history-section" id="historySection" hidden>
+        <p class="side-label">RECENT CHATS</p>
+        <div class="history-list" id="historyList"></div>
+      </div>
       <div class="sidebar-note">
         <span class="note-icon">✳</span>
         <div><strong>A little care goes a long way.</strong><p>Get clear, thoughtful health information whenever you need it.</p></div>
       </div>
       <div class="sidebar-bottom">
-        <div class="privacy-line"><span class="lock-icon">◷</span> Chat history isn’t saved</div>
+        <div class="privacy-line"><span class="lock-icon">◷</span> Chats are saved to your account</div>
         <button class="account-button" id="accountButton" type="button">
           <span class="avatar" id="avatar">B</span>
           <span class="account-copy"><strong id="accountName">Welcome</strong><small id="accountSub">Sign in to get started</small></span>
@@ -95,6 +99,21 @@
         <button class="auth-submit" id="authSubmit" type="submit">Sign in <span>→</span></button>
       </form>
       <p class="auth-foot"><span>▣</span> Passwords are securely hashed and never shown in chat.</p>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="aboutModal" aria-hidden="true">
+    <section class="auth-modal about-modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+      <button class="modal-close" id="closeAbout" type="button" aria-label="Close">×</button>
+      <div class="modal-logo"><span class="brand-mark small-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 5.5 32 10v9.4c0 7.6-4.9 12.7-12 15.1-7.1-2.4-12-7.5-12-15.1V10l12-4.5Z"/><path d="M20 13v12M14 19h12"/></svg></span></div>
+      <p class="modal-kicker">ABOUT BAYMAX</p>
+      <h2 id="aboutTitle">Your health information companion</h2>
+      <p class="modal-intro">Baymax gives clear, plain-language information about common health questions, like colds, headaches, bites and stings, and everyday wellness.</p>
+      <ul class="about-list">
+        <li><strong>How it works.</strong> Baymax is built on Llama 3.1 8B and trained to give safe, clear, plain-language answers to common health questions.</li>
+        <li><strong>What it won’t do.</strong> It doesn’t diagnose, prescribe, or replace a doctor. For anything serious, it points you to a clinician.</li>
+        <li><strong>In an emergency.</strong> Call 911 or go to your nearest emergency department.</li>
+      </ul>
+      <p class="auth-foot"><span>▣</span> Baymax can make mistakes. Check important advice with a clinician.</p>
     </section>
   </div>
   <script src="/app.js" defer></script>

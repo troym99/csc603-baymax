@@ -39,30 +39,39 @@ async function withWarmup(call) {
   }
 }
 
+// Earlier turns are sent along so follow-ups make sense ("how much should I take?").
+// history = [{ role: 'user' | 'assistant', content }], oldest first, already limited by the caller.
+const MAX_HISTORY_CHARS = 1500;
+const strip = (text) => text.replace(/<\|[^|>]*\|>/g, '');
+const trim = (text) => text.slice(0, MAX_HISTORY_CHARS);
+
 // Imported models take raw text, so the Llama 3.1 chat format is built by hand.
-// Special-token look-alikes are stripped from the user's text so it cannot fake a new turn.
-function buildLlamaPrompt(message) {
-  const clean = message.replace(/<\|[^|>]*\|>/g, '');
-  return (
-    '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n' + SYSTEM_PROMPT +
-    '<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n' + clean +
-    '<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n'
-  );
+// Special-token look-alikes are stripped from all text so it cannot fake a new turn.
+function buildLlamaPrompt(message, history) {
+  let prompt = '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n' + SYSTEM_PROMPT + '<|eot_id|>';
+  for (const turn of history) {
+    prompt += `<|start_header_id|>${turn.role}<|end_header_id|>\n\n${strip(trim(turn.content))}<|eot_id|>`;
+  }
+  prompt += '<|start_header_id|>user<|end_header_id|>\n\n' + strip(message) + '<|eot_id|>';
+  prompt += '<|start_header_id|>assistant<|end_header_id|>\n\n';
+  return prompt;
 }
 
-async function askPlain(message) {
+async function askPlain(message, history) {
+  const turns = [...history.map((t) => ({ role: t.role, content: [{ text: trim(t.content) }] })),
+                 { role: 'user', content: [{ text: message }] }];
   const res = await client.send(
     new ConverseCommand({
       modelId: MODEL_ID,
       system: [{ text: SYSTEM_PROMPT }],
-      messages: [{ role: 'user', content: [{ text: message }] }],
+      messages: turns,
       inferenceConfig: { maxTokens: MAX_TOKENS, temperature: 0 },
     })
   );
   return res.output?.message?.content?.[0]?.text;
 }
 
-async function askImported(message) {
+async function askImported(message, history) {
   const res = await withWarmup(() =>
     client.send(
       new InvokeModelCommand({
@@ -70,7 +79,7 @@ async function askImported(message) {
         contentType: 'application/json',
         accept: 'application/json',
         body: JSON.stringify({
-          prompt: buildLlamaPrompt(message),
+          prompt: buildLlamaPrompt(message, history),
           max_gen_len: MAX_TOKENS,
           temperature: 0,
         }),
@@ -80,8 +89,8 @@ async function askImported(message) {
   return JSON.parse(new TextDecoder().decode(res.body)).generation;
 }
 
-async function generateAIResponse(message) {
-  const text = isImported ? await askImported(message) : await askPlain(message);
+async function generateAIResponse(message, history = []) {
+  const text = isImported ? await askImported(message, history) : await askPlain(message, history);
   if (!text || !text.trim()) throw new Error('Bedrock returned no text');
 
   // Same shape the front end already expects.
